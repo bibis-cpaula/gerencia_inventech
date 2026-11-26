@@ -1,0 +1,43 @@
+# Roda os testes do backend e do frontend a cada push na main e em todo pull request.
+# O resultado aparece na aba "Actions" do repositório e ao lado de cada commit.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch: # permite rodar na mão pela aba Actions
+
+jobs:
+  backend:
+    name: Backend (testes e build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: estoque-backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17' # a versão mínima que o projeto suporta
+          cache: maven
+      # Testes com banco em memória: não precisa do Supabase nem do .env
+      - run: ./mvnw -B verify
+
+  frontend:
+    name: Frontend (testes e build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: estoque-frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: estoque-frontend/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build

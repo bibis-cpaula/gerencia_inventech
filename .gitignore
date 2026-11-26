@@ -1,0 +1,16 @@
+# Dependências e builds
+node_modules/
+dist/
+target/
+
+# Configurações locais
+.env
+.env.local
+*.log
+
+# IDEs
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
