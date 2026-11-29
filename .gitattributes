@@ -1,4 +1,0 @@
-# Scripts do Maven Wrapper: o mvnw (Linux, Mac e Git Bash) só funciona com quebra de linha LF
-# e o mvnw.cmd (Windows) com CRLF, não importa o sistema de quem fez o commit.
-mvnw text eol=lf
-*.cmd text eol=crlf
