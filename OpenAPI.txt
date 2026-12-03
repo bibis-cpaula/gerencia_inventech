@@ -1,0 +1,539 @@
+# EAD 1 - Bianca de Paula
+# 31/08/2026
+
+openapi: 3.0.3
+info:
+  title: InvenTech API
+  description: >
+    API do sistema InvenTech, desenvolvido para o controle de estoque de
+    pastilhas industriais da DDA Metalúrgica. Projeto Aplicado III -
+    Curso de Análise e Desenvolvimento de Sistemas (SENAI SC).
+  version: "1.0.0"
+
+servers:
+  - url: http://localhost:8080/api
+    description: Ambiente local de desenvolvimento
+
+tags:
+  - name: Pastilhas
+    description: Cadastro e consulta das pastilhas industriais
+  - name: Fornecedores
+    description: Cadastro dos fabricantes e fornecedores
+  - name: Movimentacoes
+    description: Registro de entradas e saídas de estoque
+  - name: Alertas
+    description: Itens com estoque abaixo do nível mínimo
+  - name: Painel
+    description: Resumo geral da situação do estoque
+
+paths:
+
+  # ==========================================================
+  # PASTILHAS
+  # ==========================================================
+  /pastilhas:
+    get:
+      tags: [Pastilhas]
+      summary: Lista as pastilhas cadastradas
+      description: Buscar pastilhas pelo código ou pela descrição.
+      parameters:
+        - name: busca
+          in: query
+          description: Código ou parte da descrição da pastilha
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Lista de pastilhas retornada com sucesso
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Pastilha'
+    post:
+      tags: [Pastilhas]
+      summary: Cadastra uma nova pastilha
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PastilhaInput'
+            example:
+              codigo: "PST-1023"
+              descricao: "Pastilha de metal CNMG 120408"
+              unidadeMedida: "UN"
+              estoqueMinimo: 50
+              fornecedorId: 3
+      responses:
+        '201':
+          description: Pastilha criada com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pastilha'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          description: Já existe uma pastilha cadastrada com esse código
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /pastilhas/{id}:
+    parameters:
+      - $ref: '#/components/parameters/PastilhaId'
+    get:
+      tags: [Pastilhas]
+      summary: Buscar pastilha pelo id e retorna o saldo atual
+      responses:
+        '200':
+          description: Pastilha encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pastilha'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Pastilhas]
+      summary: Atualiza os dados de uma pastilha (inclui o estoque mínimo)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PastilhaInput'
+      responses:
+        '200':
+          description: Pastilha atualizada com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pastilha'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Pastilhas]
+      summary: Remove uma pastilha do cadastro
+      responses:
+        '204':
+          description: Pastilha removida com sucesso
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ==========================================================
+  # FORNECEDORES
+  # ==========================================================
+  /fornecedores:
+    get:
+      tags: [Fornecedores]
+      summary: Lista os fornecedores cadastrados
+      responses:
+        '200':
+          description: Lista de fornecedores retornada com sucesso
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Fornecedor'
+    post:
+      tags: [Fornecedores]
+      summary: Cadastra um novo fornecedor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FornecedorInput'
+            example:
+              razaoSocial: "Metal Duro Ferramentas Ltda"
+              cnpj: "12.345.678/0001-90"
+              telefone: "(49) 3333-4444"
+              email: "vendas@metalduro.com.br"
+      responses:
+        '201':
+          description: Fornecedor criado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Fornecedor'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /fornecedores/{id}:
+    parameters:
+      - $ref: '#/components/parameters/FornecedorId'
+    get:
+      tags: [Fornecedores]
+      summary: Busca um fornecedor pelo id
+      responses:
+        '200':
+          description: Fornecedor encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Fornecedor'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Fornecedores]
+      summary: Atualiza os dados de um fornecedor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FornecedorInput'
+      responses:
+        '200':
+          description: Fornecedor atualizado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Fornecedor'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Fornecedores]
+      summary: Remove um fornecedor do cadastro
+      responses:
+        '204':
+          description: Fornecedor removido com sucesso
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ==========================================================
+  # MOVIMENTAÇÕES
+  # ==========================================================
+  /movimentacoes:
+    get:
+      tags: [Movimentacoes]
+      summary: Lista o histórico de movimentações de estoque
+      parameters:
+        - name: pastilhaId
+          in: query
+          description: Filtra as movimentações de uma pastilha específica
+          schema:
+            type: integer
+        - name: tipo
+          in: query
+          description: Filtra por tipo de movimentação
+          schema:
+            $ref: '#/components/schemas/TipoMovimentacao'
+      responses:
+        '200':
+          description: Histórico retornado com sucesso
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Movimentacao'
+    post:
+      tags: [Movimentacoes]
+      summary: Registra uma entrada ou saída de material
+      description: >
+        Ao registrar a movimentação, o saldo da pastilha é recalculado
+        automaticamente. Se o saldo ficar igual ou abaixo do estoque
+        mínimo cadastrado, o item aparecerá em /alertas.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MovimentacaoInput'
+            example:
+              pastilhaId: 15
+              tipo: SAIDA
+              quantidade: 20
+              observacao: "Retirada para ordem de produção"
+      responses:
+        '201':
+          description: Movimentação registrada com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Movimentacao'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          description: Pastilha informada não encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Saída maior do que o saldo disponível em estoque
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  # ==========================================================
+  # ALERTAS
+  # ==========================================================
+  /alertas:
+    get:
+      tags: [Alertas]
+      summary: Lista as pastilhas com estoque igual ou abaixo do mínimo
+      responses:
+        '200':
+          description: Lista de alertas retornada com sucesso
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Alerta'
+
+  # ==========================================================
+  # PAINEL
+  # ==========================================================
+  /painel:
+    get:
+      tags: [Painel]
+      summary: Retorna um resumo geral da situação atual do estoque
+      responses:
+        '200':
+          description: Resumo retornado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PainelResumo'
+
+# ==========================================================
+# COMPONENTES
+# ==========================================================
+components:
+
+  parameters:
+    PastilhaId:
+      name: id
+      in: path
+      required: true
+      description: Identificador da pastilha
+      schema:
+        type: integer
+    FornecedorId:
+      name: id
+      in: path
+      required: true
+      description: Identificador do fornecedor
+      schema:
+        type: integer
+
+  responses:
+    BadRequest:
+      description: Dados obrigatórios ausentes ou inválidos
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: Recurso não encontrado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+  schemas:
+
+    # ---------- FORNECEDORES ----------
+    FornecedorInput:
+      type: object
+      required: [razaoSocial, cnpj]
+      properties:
+        razaoSocial:
+          type: string
+          minLength: 3
+          maxLength: 150
+          example: "Metal Duro Ferramentas Ltda"
+        cnpj:
+          type: string
+          pattern: '^\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}$'
+          example: "12.345.678/0001-90"
+        telefone:
+          type: string
+          example: "(49) 3333-4444"
+        email:
+          type: string
+          format: email
+          example: "vendas@metalduro.com.br"
+
+    Fornecedor:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 3
+        razaoSocial:
+          type: string
+          example: "Metal Duro Ferramentas Ltda"
+        cnpj:
+          type: string
+          example: "12.345.678/0001-90"
+        telefone:
+          type: string
+          example: "(49) 3333-4444"
+        email:
+          type: string
+          example: "vendas@metalduro.com.br"
+
+    # ---------- PASTILHAS ----------
+    PastilhaInput:
+      type: object
+      required: [codigo, descricao, unidadeMedida, estoqueMinimo, fornecedorId]
+      properties:
+        codigo:
+          type: string
+          minLength: 3
+          maxLength: 30
+          description: Código identificador único da pastilha
+          example: "PST-1023"
+        descricao:
+          type: string
+          minLength: 5
+          maxLength: 200
+          example: "Pastilha de metal duro para torneamento CNMG 120408"
+        unidadeMedida:
+          type: string
+          enum: [UN, CX, PC, KG]
+          example: "UN"
+        estoqueMinimo:
+          type: integer
+          minimum: 0
+          description: Nível mínimo aceitável em estoque
+          example: 50
+        fornecedorId:
+          type: integer
+          description: Id do fornecedor vinculado a essa pastilha
+          example: 3
+
+    Pastilha:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 15
+        codigo:
+          type: string
+          example: "PST-1023"
+        descricao:
+          type: string
+          example: "Pastilha de metal duro para torneamento CNMG 120408"
+        unidadeMedida:
+          type: string
+          example: "UN"
+        estoqueMinimo:
+          type: integer
+          example: 50
+        saldoAtual:
+          type: integer
+          description: Quantidade disponível em tempo real
+          example: 120
+        fornecedorId:
+          type: integer
+          example: 3
+
+    # ---------- MOVIMENTAÇÕES ----------
+    TipoMovimentacao:
+      type: string
+      enum: [ENTRADA, SAIDA]
+
+    MovimentacaoInput:
+      type: object
+      required: [pastilhaId, tipo, quantidade]
+      properties:
+        pastilhaId:
+          type: integer
+          example: 15
+        tipo:
+          $ref: '#/components/schemas/TipoMovimentacao'
+        quantidade:
+          type: integer
+          minimum: 1
+          example: 20
+        observacao:
+          type: string
+          maxLength: 250
+          example: "Retirada para ordem de produção OP-4521"
+
+    Movimentacao:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 305
+        pastilhaId:
+          type: integer
+          example: 15
+        tipo:
+          $ref: '#/components/schemas/TipoMovimentacao'
+        quantidade:
+          type: integer
+          example: 20
+        saldoResultante:
+          type: integer
+          description: Saldo da pastilha logo após essa movimentação
+          example: 100
+        observacao:
+          type: string
+          example: "Retirada para ordem de produção OP-4521"
+        dataHora:
+          type: string
+          format: date-time
+          example: "2026-08-30T09:15:00Z"
+
+    # ---------- ALERTAS ----------
+    Alerta:
+      type: object
+      properties:
+        pastilhaId:
+          type: integer
+          example: 15
+        codigo:
+          type: string
+          example: "PST-1023"
+        descricao:
+          type: string
+          example: "Pastilha de metal duro para torneamento CNMG 120408"
+        saldoAtual:
+          type: integer
+          example: 12
+        estoqueMinimo:
+          type: integer
+          example: 50
+
+    # ---------- PAINEL ----------
+    PainelResumo:
+      type: object
+      properties:
+        totalPastilhasCadastradas:
+          type: integer
+          example: 96
+        totalFornecedores:
+          type: integer
+          example: 14
+        itensEmAlerta:
+          type: integer
+          example: 4
+        ultimasMovimentacoes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Movimentacao'
+
+    # ---------- ERRO ----------
+    ErrorResponse:
+      type: object
+      properties:
+        mensagem:
+          type: string
+          example: "Pastilha não encontrada para o id informado."
